@@ -1,4 +1,4 @@
-from deeptutor.services.provider_registry import find_by_name, find_gateway
+from deeptutor.services.provider_registry import find_by_model, find_by_name, find_gateway
 
 
 def test_nvidia_nim_gateway_detection_by_key_and_base() -> None:
@@ -24,6 +24,25 @@ def test_modelgo_provider_lookup_and_protocol_endpoints() -> None:
     assert find_by_name("ModelGo") == spec
     assert find_by_name("model-go") == spec
     assert find_gateway(api_base="https://api.modelgo.ai/v1") == spec
+
+
+def test_xiaomi_mimo_provider_uses_current_openai_compatible_contract() -> None:
+    spec = find_by_name("xiaomi_mimo")
+
+    assert spec is not None
+    assert spec.display_name == "Xiaomi MiMo"
+    assert spec.env_key == "XIAOMIMIMO_API_KEY"
+    assert ("MIMO_API_KEY", "{api_key}") in spec.env_extras
+    assert spec.backend == "openai_compat"
+    assert spec.mode == "standard"
+    assert spec.default_api_base == "https://api.xiaomimimo.com/v1"
+    assert spec.supports_max_completion_tokens is True
+    assert spec.thinking_style == "thinking_type"
+    assert spec.reasoning_model_patterns == ("mimo-v2.6",)
+    assert find_by_name("Xiaomi") == spec
+    assert find_by_name("Xiaomi MiMo") == spec
+    assert find_by_model("mimo-v2.6-flash") == spec
+    assert find_by_model("mimo-v2.6-pro-ultraspeed") == spec
 
 
 def test_atlascloud_provider_aliases_and_base_detection() -> None:

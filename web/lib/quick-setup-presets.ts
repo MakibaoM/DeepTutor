@@ -30,6 +30,17 @@ export const FEATURED_DOMESTIC_PROVIDERS: QuickProviderPreset[] = [
     badgeKey: "quickSetup.badge.recommended",
   },
   {
+    id: "xiaomi_mimo",
+    nameKey: "quickSetup.vendor.xiaomi_mimo.name",
+    taglineKey: "quickSetup.vendor.xiaomi_mimo.tagline",
+    keyUrl: "https://platform.xiaomimimo.com/",
+    recommendedModels: [
+      "mimo-v2.6-flash",
+      "mimo-v2.6-pro",
+      "mimo-v2.6-pro-ultraspeed",
+    ],
+  },
+  {
     id: "dashscope",
     nameKey: "quickSetup.vendor.dashscope.name",
     taglineKey: "quickSetup.vendor.dashscope.tagline",

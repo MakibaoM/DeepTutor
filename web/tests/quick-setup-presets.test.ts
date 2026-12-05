@@ -15,7 +15,15 @@ test("getQuickProviderGroups prioritizes domestic vendors for zh and global vend
   const zh = getQuickProviderGroups("zh-CN");
   assert.deepEqual(
     zh.featured.map((p) => p.id),
-    ["deepseek", "dashscope", "siliconflow", "zhipu", "moonshot", "volcengine"],
+    [
+      "deepseek",
+      "xiaomi_mimo",
+      "dashscope",
+      "siliconflow",
+      "zhipu",
+      "moonshot",
+      "volcengine",
+    ],
   );
   assert.ok(zh.more.some((p) => p.id === "minimax"));
   assert.ok(zh.more.some((p) => p.id === "openai"));
@@ -26,6 +34,16 @@ test("getQuickProviderGroups prioritizes domestic vendors for zh and global vend
     ["openai", "anthropic", "gemini", "openrouter", "deepseek", "custom"],
   );
   assert.ok(en.more.some((p) => p.id === "dashscope"));
+});
+
+test("Xiaomi MiMo quick setup uses the current V2.6 model ids", () => {
+  const xiaomi = findQuickPreset("xiaomi_mimo")!;
+  assert.equal(xiaomi.keyUrl, "https://platform.xiaomimimo.com/");
+  assert.deepEqual(xiaomi.recommendedModels, [
+    "mimo-v2.6-flash",
+    "mimo-v2.6-pro",
+    "mimo-v2.6-pro-ultraspeed",
+  ]);
 });
 
 test("pickRecommendedModel prefers exact recommended match, then substring, then first discovered", () => {

@@ -32,10 +32,12 @@ _PROVIDER_THINKING_STYLES = {
     "zhipu": "thinking_type",
     "moonshot": "thinking_type",
     "minimax": "reasoning_split",
+    "xiaomi_mimo": "thinking_type",
 }
 _PROVIDER_REASONING_PATTERNS = {
     "deepseek": ("deepseek-v4-pro", "deepseek-reasoner"),
     "dashscope": ("qwen3", "qwen-3", "qwq", "qwen-plus"),
+    "xiaomi_mimo": ("mimo-v2.6",),
 }
 # Models that ship with thinking enabled by default and burn the entire
 # `max_tokens` budget on reasoning unless we explicitly turn it off via the
@@ -61,6 +63,7 @@ _NONE_OFF_MINIMAL_REJECTED_PATTERNS: dict[str, tuple[str, ...]] = {
 _CUSTOM_MODEL_THINKING_STYLES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("qwen3", "qwen-3", "qwq", "qwen-plus"), "enable_thinking"),
     (("deepseek-v4-pro", "deepseek-reasoner", "deepseek-r1"), "thinking_type"),
+    (("mimo-v2.6",), "thinking_type"),
 )
 # Models we send an explicit "thinking off" to, by model substring and by
 # (provider, model) pair. Both are deliberately EMPTY.
@@ -285,7 +288,11 @@ def build_openai_compatible_reasoning_kwargs(
     if resolved_effort:
         suppress_top_level = bool(
             thinking_style
-            and (semantic_effort in THINKING_OFF_EFFORTS or thinking_style == "enable_thinking")
+            and (
+                semantic_effort in THINKING_OFF_EFFORTS
+                or thinking_style == "enable_thinking"
+                or provider_name == "xiaomi_mimo"
+            )
         )
         if not suppress_top_level and not (
             provider_name == "openrouter" and semantic_effort == "none"
@@ -333,6 +340,7 @@ _TOGGLE_ONLY_PROVIDERS = frozenset(
         "zhipu",
         "moonshot",
         "custom",
+        "xiaomi_mimo",
     }
 )
 _BINARY_MINIMAL_OFF_PROVIDERS = frozenset(
@@ -347,6 +355,7 @@ _BINARY_MINIMAL_OFF_PROVIDERS = frozenset(
         "zhipu",
         "moonshot",
         "minimax",
+        "xiaomi_mimo",
     }
 )
 _VALID_WIRE_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max"})
@@ -528,6 +537,7 @@ def resolve_reasoning_control(
             resolved_provider == "custom"
             or declared_reasoning is True
             or resolved_provider == "minimax"
+            or resolved_provider == "xiaomi_mimo"
             or _R1_TOKEN_RE.search(model_name) is not None
             or any(
                 token in model_name

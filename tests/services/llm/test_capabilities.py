@@ -48,6 +48,18 @@ def test_openai_codex_provider_is_vision_capable() -> None:
     assert supports_vision("openai_codex", "gpt-5.6-sol") is True
 
 
+def test_xiaomi_mimo_v2_6_capabilities() -> None:
+    for model in (
+        "mimo-v2.6-flash",
+        "mimo-v2.6-pro",
+        "mimo-v2.6-pro-ultraspeed",
+    ):
+        assert supports_response_format("xiaomi_mimo", model) is True
+        assert supports_tools("xiaomi_mimo", model) is True
+        assert supports_vision("xiaomi_mimo", model) is True
+        assert has_thinking_tags("xiaomi_mimo", model) is False
+
+
 def test_moonshot_vision_models() -> None:
     """Per Kimi docs the five vision-capable IDs flip supports_vision to True;
     other Moonshot models stay at the binding default (False).

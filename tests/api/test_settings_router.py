@@ -789,6 +789,19 @@ def test_llm_provider_choices_include_modelgo() -> None:
     assert llm["modelgo"]["base_urls"]["anthropic"] == "https://api.modelgo.ai"
 
 
+def test_llm_provider_choices_include_xiaomi_mimo() -> None:
+    llm = {item["value"]: item for item in settings_router._provider_choices()["llm"]}
+
+    assert llm["xiaomi_mimo"]["label"] == "Xiaomi MiMo"
+    assert llm["xiaomi_mimo"]["base_url"] == "https://api.xiaomimimo.com/v1"
+    assert llm["xiaomi_mimo"]["api_formats"] == [
+        "auto",
+        "openai_chat",
+        "openai_responses",
+    ]
+    assert llm["xiaomi_mimo"]["default_api_format"] == "auto"
+
+
 def test_llm_provider_choices_include_unifically() -> None:
     llm = {item["value"]: item for item in settings_router._provider_choices()["llm"]}
 

@@ -95,6 +95,37 @@ class TestBuildOpenAICompatibleReasoningKwargsForGemini:
         assert kwargs == {}
 
 
+def test_xiaomi_mimo_v2_6_uses_native_thinking_control_only() -> None:
+    enabled = build_openai_compatible_reasoning_kwargs(
+        spec=None,
+        binding="xiaomi_mimo",
+        model="mimo-v2.6-pro",
+        reasoning_effort=None,
+    )
+    disabled = build_openai_compatible_reasoning_kwargs(
+        spec=None,
+        binding="xiaomi_mimo",
+        model="mimo-v2.6-flash",
+        reasoning_effort="none",
+    )
+
+    assert enabled == {"extra_body": {"thinking": {"type": "enabled"}}}
+    assert disabled == {"extra_body": {"thinking": {"type": "disabled"}}}
+    assert "reasoning_effort" not in enabled
+    assert "reasoning_effort" not in disabled
+
+
+def test_xiaomi_mimo_v2_6_reasoning_control_is_an_enabled_toggle() -> None:
+    from deeptutor.services.llm.reasoning_params import resolve_reasoning_control
+
+    assert resolve_reasoning_control("xiaomi_mimo", "mimo-v2.6-pro") == {
+        "mode": "toggle",
+        "off_value": "minimal",
+        "on_value": "high",
+        "default_on": True,
+    }
+
+
 def test_an_explicitly_requested_off_is_narrowed_like_an_inferred_one() -> None:
     """A caller that names ``"none"`` gets the same vendor limit as one that
     says nothing.

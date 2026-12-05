@@ -162,6 +162,9 @@ PROVIDER_ALIASES = {
     "api route": "api_route",
     "future_infra": "futureinfra",
     "model_go": "modelgo",
+    "xiaomi": "xiaomi_mimo",
+    "xiaomi mi_mo": "xiaomi_mimo",
+    "xiaomi mimo": "xiaomi_mimo",
     "y-api": "y_api",
     "yapi": "y_api",
 }
@@ -663,11 +666,16 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
     ),
     ProviderSpec(
         name="xiaomi_mimo",
-        keywords=("xiaomi_mimo", "mimo"),
+        keywords=("xiaomi", "xiaomi_mimo", "xiaomi mimo", "mimo"),
         env_key="XIAOMIMIMO_API_KEY",
-        display_name="Xiaomi MIMO",
+        env_extras=(("MIMO_API_KEY", "{api_key}"),),
+        display_name="Xiaomi MiMo",
         backend="openai_compat",
         default_api_base="https://api.xiaomimimo.com/v1",
+        model_id_families=("mimo-v2.6",),
+        reasoning_model_patterns=("mimo-v2.6",),
+        supports_max_completion_tokens=True,
+        thinking_style="thinking_type",
     ),
     # === Local deployment ==================================================
     ProviderSpec(

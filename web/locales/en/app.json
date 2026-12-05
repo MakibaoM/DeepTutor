@@ -6718,6 +6718,8 @@
   "quickSetup.placeholder.apiKey": "Paste your API Key",
   "quickSetup.vendor.deepseek.name": "DeepSeek",
   "quickSetup.vendor.deepseek.tagline": "Strong Chinese & reasoning capabilities at low cost",
+  "quickSetup.vendor.xiaomi_mimo.name": "Xiaomi MiMo",
+  "quickSetup.vendor.xiaomi_mimo.tagline": "Xiaomi's V2.6 models for reasoning, tools, and multimodal input",
   "quickSetup.vendor.dashscope.name": "Alibaba DashScope (Qwen)",
   "quickSetup.vendor.dashscope.tagline": "Qwen models; one key also unlocks knowledge base & voice",
   "quickSetup.vendor.siliconflow.name": "SiliconFlow",

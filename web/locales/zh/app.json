@@ -6717,6 +6717,8 @@
   "quickSetup.placeholder.apiKey": "粘贴您的 API Key",
   "quickSetup.vendor.deepseek.name": "DeepSeek（深度求索）",
   "quickSetup.vendor.deepseek.tagline": "中文理解与理科推理强，价格实惠，新手首选",
+  "quickSetup.vendor.xiaomi_mimo.name": "小米 MiMo",
+  "quickSetup.vendor.xiaomi_mimo.tagline": "小米 V2.6 系列模型，支持推理、工具调用与多模态输入",
   "quickSetup.vendor.dashscope.name": "通义百炼（阿里云）",
   "quickSetup.vendor.dashscope.tagline": "通义千问全系列，一个 Key 可顺手开启知识库与语音",
   "quickSetup.vendor.siliconflow.name": "硅基流动 SiliconFlow",
