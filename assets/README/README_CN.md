@@ -137,7 +137,7 @@ Follow the guide and the installed CLI's --help to configure and verify this sam
 | **Windows x64** | `windows-x64` | 运行 Setup `.exe`，或解压便携版 ZIP 并启动 `Open DeepTutor.exe`。 |
 | **Linux x64** | `linux-x64` | 运行 `.AppImage`，或安装 `.deb` 软件包。 |
 
-Windows 预览版未签名，可能会显示 SmartScreen 警告。签名、本地数据和源码构建的说明请参阅[桌面版指南](../../apps/desktop/README.md)。
+Windows 预览版未签名，可能会显示 SmartScreen 警告。本地数据、签名和源码构建流程请参阅[中文桌面开发文档](../../apps/desktop/DEVELOPMENT_CN.md)。
 
 </details>
 
@@ -193,6 +193,10 @@ deeptutor start --dev
 ```
 
 使用不带 `--dev` 的 `deeptutor start` 可运行生产构建。可选依赖从仓库根目录安装，例如 `python scripts/install_extras.py dev,partners,math-animator`。Conda、额外依赖和故障排查请参阅[源码安装指南](https://docs.deeptutor.info/get-started/from-source/)；如需让可使用终端的智能体执行并验证配置，请参阅[智能体配置指南](../../docs-for-dev/AGENT_SETUP.md)。
+
+**桌面端源码开发：** macOS GUI 的依赖、`build:runtime`、`npm start`、smoke test、
+`.app` / DMG 打包、隔离测试数据和本地签名流程见
+[中文桌面开发文档](../../apps/desktop/DEVELOPMENT_CN.md)。
 
 </details>
 
