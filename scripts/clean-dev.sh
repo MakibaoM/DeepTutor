@@ -116,6 +116,7 @@ fi
 
 if ((KEEP_BUILDS == 0)); then
   remove_path "$ROOT/apps/desktop/out"
+  remove_path "$ROOT/apps/desktop/dist"
   for path in \
     "$ROOT/apps/desktop/.local"/macos-* \
     "$ROOT/apps/desktop/.local"/windows-* \

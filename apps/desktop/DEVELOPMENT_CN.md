@@ -39,29 +39,31 @@ npm ci
 # 构建当前修改并启动 macOS Electron 开发 GUI
 ./scripts/build-macos-dev-gui.sh
 
-# 从干净提交构建 macOS 生产 DMG
+# 从干净提交构建可离线分发的 macOS DMG/ZIP
 ./scripts/build-macos-release.sh --target macos-arm64
 ```
 
-三个脚本的行为：
+各脚本的行为：
 
 - `start-web-dev.sh` 默认使用 `data/web-dev`，只绑定 `127.0.0.1`，启动后自动打开浏览器。
 - `stop-web-dev.sh` 根据启动脚本写入的 PID 记录精确关闭对应的前后端进程；`--all`
   会关闭该项目所有不同 home 启动的实例，并关闭项目常驻的 `3000` Next.js 和
   配置端口后端。端口进程会先校验项目路径和命令，不会影响其他项目的开发服务器。
 - `clean-dev.sh` 先停止开发服务，再清理 Web/macOS 开发 home、Next.js 临时文件、
-  临时源码快照、桌面目标构建树和 `apps/desktop/out` 镜像。使用 `--dry-run` 预览，
+  临时源码快照、桌面目标构建树、`apps/desktop/out` 和 `apps/desktop/dist` 镜像。使用 `--dry-run` 预览，
   `--keep-homes` 或 `--keep-builds` 保留对应内容；正式的 `data/user`、`node_modules`
   和 `.local/signing-private.pem` 默认保留。
 - `build-macos-dev-gui.sh` 会把当前已提交和未提交修改复制到临时源码快照，使用一次性签名密钥和临时桌面 home，执行 runtime 构建、smoke test，然后启动 Electron GUI。
-- `build-macos-release.sh` 要求 Git 工作区干净，不使用 `--new-key`，要求运行时私钥和 `APPLE_SIGNING_IDENTITY`，并校验最终 `.app` 与 DMG。
+- `build-macos-release.sh` 要求 Git 工作区干净，不使用 `--new-key`，要求运行时私钥和 `APPLE_SIGNING_IDENTITY`，校验 `.app` 与 DMG，并生成包含 DMG、安装说明、构建信息、许可证和 SHA-256 的离线分发目录及 ZIP。脚本不会自动上传 GitHub。
 
 脚本会自动安装缺失的项目级依赖：Web 脚本安装 Python requirements、editable
 包、开发 extras 和 Web npm 包；桌面脚本安装 Electron npm 包，runtime 构建会
 下载并安装目标 Python/Node 运行时及其库。`uv`、Node/npm、Apple 签名工具仍需
 预先安装在系统中。三个脚本都支持 `--no-install-deps`，用于只检查、不安装。
 
-生产脚本可以追加 `--notarize`，提交 Apple 公证并安装公证票据。开发 GUI 脚本可以用
+生产脚本可以追加 `--notarize`，提交 Apple 公证并安装公证票据；用
+`--output-dir PATH` 指定离线包输出目录，用 `--no-archive` 只生成目录、不生成 ZIP。
+开发 GUI 脚本可以用
 `--skip-tests` 跳过桌面 Electron 测试，用 `--keep-snapshot` 保留临时源码快照，
 用 `--keep-home` 保留默认创建的临时桌面 home。未指定 `--home` 时，退出后会自动
 删除临时桌面 home。
@@ -125,12 +127,23 @@ npm run smoke -- --target macos-arm64
 npm run package -- --target macos-arm64
 ```
 
-产物写入 `apps/desktop/out`：
+原始构建产物写入 `apps/desktop/out`：
 
 ```text
 out/Open DeepTutor.app
 out/Open-DeepTutor-MacOS-Apple-Silicon-v<version>.dmg
 ```
+
+生产脚本还会在 `apps/desktop/dist` 生成可直接分发的离线包：
+
+```text
+apps/desktop/dist/Open-DeepTutor-MacOS-Apple-Silicon-v<version>/
+apps/desktop/dist/Open-DeepTutor-MacOS-Apple-Silicon-v<version>-offline.zip
+apps/desktop/dist/Open-DeepTutor-MacOS-Apple-Silicon-v<version>-offline.zip.sha256
+```
+
+离线目录包含 DMG、`INSTALL.txt`、`BUILD_INFO.json`、`SHA256SUMS`、许可证和第三方声明。
+生成后由你自行决定是否上传 GitHub、网关或其他分发渠道。
 
 直接启动打包后的应用：
 

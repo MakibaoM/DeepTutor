@@ -203,7 +203,8 @@ deeptutor start --dev
 构建树和镜像，
 [`scripts/build-macos-dev-gui.sh`](../../scripts/build-macos-dev-gui.sh) 构建并启动
 macOS 开发 GUI，或使用
-[`scripts/build-macos-release.sh`](../../scripts/build-macos-release.sh) 构建生产 DMG。
+[`scripts/build-macos-release.sh`](../../scripts/build-macos-release.sh) 构建包含完整
+Python/Node/Web 运行时的离线 DMG、分发目录和 ZIP，不会自动上传。
 这些脚本会自动安装缺失的项目级 Python、Web 和 Electron 依赖；`uv`、Node/npm
 及 Apple 签名工具仍需预先安装。完整说明见
 [中文桌面开发文档](../../apps/desktop/DEVELOPMENT_CN.md)。
