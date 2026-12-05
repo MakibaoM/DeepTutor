@@ -187,6 +187,12 @@
       "url": "https://www.searchapi.io/favicon.svg",
       "sha256": "5ef13fedc55abb407621cb0219a563ab400735b8ba6228b52d0629990d922ca0",
       "source": "Official website favicon; verified 2026-11-14"
+    },
+    "xiaomi.svg": {
+      "url": "https://cdn.jsdelivr.net/npm/simple-icons@16.27.1/icons/xiaomi.svg",
+      "sha256": "cba92fcf2bbd2e11665c6bcec60a3dda75f421c5078391df82389761e66ed2b8",
+      "source": "simple-icons 16.27.1 (CC0)",
+      "note": "Standard Xiaomi mark with brand color #FF6900 applied."
     }
   },
   "chinese_names": {

@@ -59,6 +59,13 @@ describe('provider branding', () => {
     }
   })
 
+  it('uses the standard Xiaomi brand mark for Xiaomi MiMo', () => {
+    expect(providerIconSpec('xiaomi_mimo')).toEqual({ file: 'xiaomi.svg' })
+    const svg = readFileSync(asset('xiaomi.svg'), 'utf8')
+    expect(svg).toContain('<title>Xiaomi</title>')
+    expect(svg).toContain('fill="#FF6900"')
+  })
+
   it('marks partner and sponsor providers without labelling unrelated providers', () => {
     expect(providerBadge('siliconflow')).toBe('Partner')
     expect(providerBadge('modelgo')).toBe('Sponsor')
