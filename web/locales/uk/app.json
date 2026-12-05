@@ -4676,6 +4676,8 @@
   "Unable to load usage statistics.": "Не вдалося завантажити статистику використання.",
   "Loading usage…": "Завантаження використання…",
   "Usage by model": "Використання за моделлю",
+  "Calls": "Виклики",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} викликів · {{sessions}} сесій",
   "{{calls}} LLM calls · {{sessions}} sessions": "{{calls}} LLM викликів · {{sessions}} сесій",
   "LLM calls": "Виклики LLM",
   "Model not recorded": "Модель не зареєстрована",

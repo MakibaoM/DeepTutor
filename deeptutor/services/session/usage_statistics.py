@@ -180,19 +180,22 @@ def aggregate_usage(records: list[dict[str, Any]], *, year: int, timezone: str) 
             continue
         key = datetime.fromtimestamp(stamp, zone).date().isoformat()
         daily = days[key]
+        is_voice_usage = str(record.get("source") or "").startswith("voice:")
         activity = str(record.get("activity_id") or record.get("turn_id") or f"history:{index}")
-        activities.add(activity)
-        if (key, activity) not in daily_activities:
-            daily.turns += 1
-            daily_activities.add((key, activity))
+        if not is_voice_usage:
+            activities.add(activity)
+            if (key, activity) not in daily_activities:
+                daily.turns += 1
+                daily_activities.add((key, activity))
         if session := record.get("session_id"):
             sessions.add(str(session))
         summaries = record.get("summaries") or []
         if summaries:
-            tracked_activities.add(activity)
-            if (key, activity) not in daily_tracked:
-                daily.tracked_turns += 1
-                daily_tracked.add((key, activity))
+            if not is_voice_usage:
+                tracked_activities.add(activity)
+                if (key, activity) not in daily_tracked:
+                    daily.tracked_turns += 1
+                    daily_tracked.add((key, activity))
         for summary in summaries:
             totals.add(summary)
             daily.total_tokens += int(_number(summary.get("total_tokens")))

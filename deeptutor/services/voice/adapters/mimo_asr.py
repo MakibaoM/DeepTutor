@@ -60,7 +60,9 @@ class MiMoSTTAdapter(BaseSTTAdapter):
             "asr_options": {"language": language},
             "stream": False,
         }
-        response = await self.transport.post(config, payload, action="MiMo ASR transcription")
+        response = await self.transport.post(
+            config, payload, action="MiMo ASR transcription", service="stt"
+        )
         return extract_chat_text(response)
 
     @staticmethod

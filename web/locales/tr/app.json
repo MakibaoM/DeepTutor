@@ -4648,6 +4648,8 @@
   "Unable to load usage statistics.": "Kullanım istatistikleri yüklenemedi.",
   "Loading usage…": "Kullanım yükleniyor…",
   "Usage by model": "Modele göre kullanım",
+  "Calls": "Çağrılar",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} çağrı · {{sessions}} oturum",
   "{{calls}} LLM calls · {{sessions}} sessions": "{{calls}} LLM çağrısı · {{sessions}} oturum",
   "LLM calls": "LLM çağrıları",
   "Model not recorded": "Model kaydedilmedi",

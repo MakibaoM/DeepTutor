@@ -4646,6 +4646,8 @@
   "Unable to load usage statistics.": "Không thể tải thống kê sử dụng.",
   "Loading usage…": "Đang tải thống kê sử dụng…",
   "Usage by model": "Mức dùng theo mô hình",
+  "Calls": "Lượt gọi",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} lượt gọi · {{sessions}} phiên",
   "{{calls}} LLM calls · {{sessions}} sessions": "{{calls}} lệnh gọi LLM · {{sessions}} phiên",
   "LLM calls": "Lệnh gọi LLM",
   "Model not recorded": "Chưa ghi nhận mô hình",

@@ -4776,6 +4776,8 @@
   "Unable to load usage statistics.": "Nem sikerült betölteni a használati statisztikákat.",
   "Loading usage…": "Használat betöltése…",
   "Usage by model": "Használat modellenként",
+  "Calls": "Hívások",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} hívás · {{sessions}} munkamenet",
   "{{calls}} LLM calls · {{sessions}} sessions": "{{calls}} LLM-hívás · {{sessions}} munkamenet",
   "LLM calls": "LLM-hívások",
   "Model not recorded": "Modell nincs rögzítve",

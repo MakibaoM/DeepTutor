@@ -4647,6 +4647,8 @@
   "Sending to DeepTutor": "Envoi vers DeepTutor",
   "Usage activity": "Activité d'utilisation",
   "Usage by model": "Utilisation par modèle",
+  "Calls": "Appels",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} appels · {{sessions}} sessions",
   "Usage statistics": "Statistiques d'utilisation",
   "Use Persona": "Utiliser le persona",
   "Use a private workspace, or bind an existing workspace to share its latest resources.": "Utilisez un espace de travail privé, ou liez un espace de travail existant pour partager ses dernières ressources.",

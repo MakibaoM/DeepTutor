@@ -4646,6 +4646,8 @@
   "Unable to load usage statistics.": "Não foi possível carregar as estatísticas de uso.",
   "Loading usage…": "Carregando uso…",
   "Usage by model": "Uso por modelo",
+  "Calls": "Chamadas",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} chamadas · {{sessions}} sessões",
   "{{calls}} LLM calls · {{sessions}} sessions": "{{calls}} chamadas ao LLM · {{sessions}} sessões",
   "LLM calls": "Chamadas ao LLM",
   "Model not recorded": "Modelo não registrado",

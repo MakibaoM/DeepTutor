@@ -141,7 +141,7 @@ export default function UsageSettingsSection() {
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-medium">{t('Usage by model')}</h2>
               <span className="text-xs text-[var(--muted-foreground)]">
-                {t('{{calls}} LLM calls · {{sessions}} sessions', {
+                {t('{{calls}} calls · {{sessions}} sessions', {
                   calls: n(stats?.total_calls),
                   sessions: n(visible.sessions),
                 })}
@@ -158,7 +158,7 @@ export default function UsageSettingsSection() {
                         t('Input tokens'),
                         t('Output tokens'),
                         t('Cache hit rate'),
-                        t('LLM calls'),
+                        t('Calls'),
                         t('TTFT'),
                         t('TPS'),
                       ].map((label, index) => (
@@ -219,7 +219,9 @@ export default function UsageSettingsSection() {
             {historical.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
                 <span>{t('Historical usage without recoverable model details')}</span>
-                <span className="tabular-nums">{n(historical.reduce((sum, model) => sum + model.total_tokens, 0))} tokens</span>
+                <span className="tabular-nums">
+                  {n(historical.reduce((sum, model) => sum + model.total_tokens, 0))} {t('tokens')}
+                </span>
               </div>
             )}
           </section>

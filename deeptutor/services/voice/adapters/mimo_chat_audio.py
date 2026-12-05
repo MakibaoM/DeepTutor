@@ -6,6 +6,7 @@ import base64
 import binascii
 from collections.abc import AsyncIterator
 import json
+import time
 from typing import Any, Protocol
 
 import httpx
@@ -15,12 +16,14 @@ from deeptutor.services.voice.base import (
     VoiceProviderHTTPError,
     build_auth_headers,
 )
+from deeptutor.services.voice.usage import record_voice_usage
 
 MIMO_MAX_BASE64_CHARS = 10 * 1024 * 1024
 
 
 class MiMoAudioConfig(Protocol):
     model: str
+    provider_name: str
     base_url: str
     api_key: str
     auth_style: str
@@ -102,8 +105,15 @@ class MiMoChatAudioTransport:
     """POST MiMo's OpenAI-compatible chat endpoint and decode audio responses."""
 
     async def post(
-        self, config: MiMoAudioConfig, payload: dict[str, Any], *, action: str
+        self,
+        config: MiMoAudioConfig,
+        payload: dict[str, Any],
+        *,
+        action: str,
+        service: str,
     ) -> dict[str, Any]:
+        started_at = time.time()
+        started_perf = time.perf_counter()
         headers = {
             "Content-Type": "application/json",
             **build_auth_headers(config.auth_style, config.api_key),
@@ -125,11 +135,30 @@ class MiMoChatAudioTransport:
             raise VoiceProviderError(f"{action} returned malformed JSON.") from exc
         if not isinstance(data, dict):
             raise VoiceProviderError(f"{action} returned an invalid response.")
-        return _validate_payload(data, action)
+        data = _validate_payload(data, action)
+        record_voice_usage(
+            service=service,
+            provider=getattr(config, "provider_name", "") or "xiaomi_mimo",
+            model=config.model,
+            payload=payload,
+            response=data,
+            started_at=started_at,
+            duration_seconds=time.perf_counter() - started_perf,
+        )
+        return data
 
     async def stream(
-        self, config: MiMoAudioConfig, payload: dict[str, Any], *, action: str
+        self,
+        config: MiMoAudioConfig,
+        payload: dict[str, Any],
+        *,
+        action: str,
+        service: str,
     ) -> AsyncIterator[dict[str, Any]]:
+        started_at = time.time()
+        started_perf = time.perf_counter()
+        usage_response: dict[str, Any] = {}
+        status = "completed"
         headers = {
             "Content-Type": "application/json",
             **build_auth_headers(config.auth_style, config.api_key),
@@ -163,9 +192,30 @@ class MiMoChatAudioTransport:
                             raise VoiceProviderError(
                                 f"{action} returned an invalid streaming response."
                             )
-                        yield _validate_payload(chunk, action)
+                        chunk = _validate_payload(chunk, action)
+                        if isinstance(chunk.get("usage"), dict):
+                            usage_response = chunk
+                        yield chunk
         except httpx.HTTPError as exc:
+            status = "failed"
             raise VoiceProviderError(f"{action} connection failed or timed out.") from exc
+        except VoiceProviderError:
+            status = "failed"
+            raise
+        except BaseException:
+            status = "interrupted"
+            raise
+        finally:
+            record_voice_usage(
+                service=service,
+                provider=getattr(config, "provider_name", "") or "xiaomi_mimo",
+                model=config.model,
+                payload=payload,
+                response=usage_response,
+                started_at=started_at,
+                duration_seconds=time.perf_counter() - started_perf,
+                status=status,
+            )
 
 
 __all__ = [

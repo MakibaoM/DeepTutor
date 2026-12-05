@@ -4763,6 +4763,8 @@
   "Unable to load usage statistics.": "無法載入用量統計。",
   "Loading usage…": "正在載入用量…",
   "Usage by model": "模型用量",
+  "Calls": "呼叫次數",
+  "{{calls}} calls · {{sessions}} sessions": "{{calls}} 次呼叫 · {{sessions}} 個會話",
   "{{calls}} LLM calls · {{sessions}} sessions": "{{calls}} 次 LLM 呼叫 · {{sessions}} 個會話",
   "LLM calls": "LLM 呼叫",
   "Model not recorded": "未記錄模型",

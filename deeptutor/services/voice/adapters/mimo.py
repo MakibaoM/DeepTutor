@@ -28,7 +28,9 @@ class MiMoTTSAdapter(BaseTTSAdapter):
         """Return decoded WAV or 24 kHz mono PCM16 audio."""
         audio_format = self._audio_format(config)
         payload = self._payload(text, config, audio_format=audio_format, stream=False)
-        response = await self.transport.post(config, payload, action="MiMo TTS synthesis")
+        response = await self.transport.post(
+            config, payload, action="MiMo TTS synthesis", service="tts"
+        )
         try:
             encoded = response["choices"][0]["message"]["audio"]["data"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -45,7 +47,7 @@ class MiMoTTSAdapter(BaseTTSAdapter):
     async def _stream_pcm(self, text: str, config: TTSConfig) -> AsyncGenerator[bytes, None]:
         payload = self._payload(text, config, audio_format="pcm16", stream=True)
         async for chunk in self.transport.stream(
-            config, payload, action="MiMo TTS streaming synthesis"
+            config, payload, action="MiMo TTS streaming synthesis", service="tts"
         ):
             choices = chunk.get("choices")
             if not isinstance(choices, list) or not choices:

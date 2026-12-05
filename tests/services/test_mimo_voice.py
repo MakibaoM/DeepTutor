@@ -27,6 +27,11 @@ from deeptutor.services.voice.options import MIMO_TTS_VOICES, voice_model_option
 class MiMoTTSTests(unittest.IsolatedAsyncioTestCase):
     """Exercise the MiMo wire protocol without making external requests."""
 
+    def setUp(self) -> None:
+        patcher = patch("deeptutor.services.voice.adapters.mimo_chat_audio.record_voice_usage")
+        self.usage_recorder = patcher.start()
+        self.addCleanup(patcher.stop)
+
     async def invoke(
         self, config: TTSConfig, response: dict[str, Any], status: int = 200
     ) -> tuple[tuple[bytes, str], list[httpx.Request]]:
@@ -78,6 +83,8 @@ class MiMoTTSTests(unittest.IsolatedAsyncioTestCase):
                 "stream": False,
             },
         )
+        self.usage_recorder.assert_called_once()
+        self.assertEqual(self.usage_recorder.call_args.kwargs["service"], "tts")
 
     async def test_pcm_alias_preserves_explicit_voice(self) -> None:
         config = self.config()
@@ -126,6 +133,8 @@ class MiMoTTSTests(unittest.IsolatedAsyncioTestCase):
         body = json.loads(requests[0].content)
         self.assertEqual(body["audio"], {"format": "pcm16", "voice": "mimo_default"})
         self.assertEqual(body["stream"], True)
+        self.usage_recorder.assert_called_once()
+        self.assertEqual(self.usage_recorder.call_args.kwargs["service"], "tts")
 
     async def test_bad_audio_and_http_failure(self) -> None:
         for response in [
@@ -258,6 +267,11 @@ class MiMoTTSTests(unittest.IsolatedAsyncioTestCase):
 
 
 class MiMoASRTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        patcher = patch("deeptutor.services.voice.adapters.mimo_chat_audio.record_voice_usage")
+        self.usage_recorder = patcher.start()
+        self.addCleanup(patcher.stop)
+
     async def invoke(
         self,
         config: STTConfig,
@@ -329,6 +343,8 @@ class MiMoASRTests(unittest.IsolatedAsyncioTestCase):
                 }
             ],
         )
+        self.usage_recorder.assert_called_once()
+        self.assertEqual(self.usage_recorder.call_args.kwargs["service"], "stt")
 
     async def test_defaults_to_auto_and_accepts_content_parts(self) -> None:
         result, requests = await self.invoke(

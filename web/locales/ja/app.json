@@ -4647,6 +4647,8 @@
   "Unable to load usage statistics.": "使用統計を読み込めません。",
   "Loading usage…": "使用状況を読み込み中…",
   "Usage by model": "モデル別の使用状況",
+  "Calls": "呼び出し",
+  "{{calls}} calls · {{sessions}} sessions": "呼び出し {{calls}} 回 · {{sessions}} セッション",
   "{{calls}} LLM calls · {{sessions}} sessions": "LLM 呼び出し {{calls}} 回 · {{sessions}} セッション",
   "LLM calls": "LLM 呼び出し",
   "Model not recorded": "モデル未記録",
