@@ -19,6 +19,53 @@ cd apps/desktop
 npm ci
 ```
 
+## 一键脚本
+
+从仓库根目录运行：
+
+```bash
+# 启动 Web 后端 + 前端开发环境
+./scripts/start-web-dev.sh
+
+# 关闭由上面脚本启动的 Web 后端 + 前端
+./scripts/stop-web-dev.sh
+
+# 关闭该项目所有本地开发前后端实例
+./scripts/stop-web-dev.sh --all
+
+# 清理 Web/macOS 开发脚本生成的 home、缓存、构建树和镜像
+./scripts/clean-dev.sh
+
+# 构建当前修改并启动 macOS Electron 开发 GUI
+./scripts/build-macos-dev-gui.sh
+
+# 从干净提交构建 macOS 生产 DMG
+./scripts/build-macos-release.sh --target macos-arm64
+```
+
+三个脚本的行为：
+
+- `start-web-dev.sh` 默认使用 `data/web-dev`，只绑定 `127.0.0.1`，启动后自动打开浏览器。
+- `stop-web-dev.sh` 根据启动脚本写入的 PID 记录精确关闭对应的前后端进程；`--all`
+  会关闭该项目所有不同 home 启动的实例，并关闭项目常驻的 `3000` Next.js 和
+  配置端口后端。端口进程会先校验项目路径和命令，不会影响其他项目的开发服务器。
+- `clean-dev.sh` 先停止开发服务，再清理 Web/macOS 开发 home、Next.js 临时文件、
+  临时源码快照、桌面目标构建树和 `apps/desktop/out` 镜像。使用 `--dry-run` 预览，
+  `--keep-homes` 或 `--keep-builds` 保留对应内容；正式的 `data/user`、`node_modules`
+  和 `.local/signing-private.pem` 默认保留。
+- `build-macos-dev-gui.sh` 会把当前已提交和未提交修改复制到临时源码快照，使用一次性签名密钥和临时桌面 home，执行 runtime 构建、smoke test，然后启动 Electron GUI。
+- `build-macos-release.sh` 要求 Git 工作区干净，不使用 `--new-key`，要求运行时私钥和 `APPLE_SIGNING_IDENTITY`，并校验最终 `.app` 与 DMG。
+
+脚本会自动安装缺失的项目级依赖：Web 脚本安装 Python requirements、editable
+包、开发 extras 和 Web npm 包；桌面脚本安装 Electron npm 包，runtime 构建会
+下载并安装目标 Python/Node 运行时及其库。`uv`、Node/npm、Apple 签名工具仍需
+预先安装在系统中。三个脚本都支持 `--no-install-deps`，用于只检查、不安装。
+
+生产脚本可以追加 `--notarize`，提交 Apple 公证并安装公证票据。开发 GUI 脚本可以用
+`--skip-tests` 跳过桌面 Electron 测试，用 `--keep-snapshot` 保留临时源码快照，
+用 `--keep-home` 保留默认创建的临时桌面 home。未指定 `--home` 时，退出后会自动
+删除临时桌面 home。
+
 ## 选择最快的开发循环
 
 | 修改内容 | 需要执行的流程 |

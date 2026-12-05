@@ -194,8 +194,18 @@ deeptutor start --dev
 
 使用不带 `--dev` 的 `deeptutor start` 可运行生产构建。可选依赖从仓库根目录安装，例如 `python scripts/install_extras.py dev,partners,math-animator`。Conda、额外依赖和故障排查请参阅[源码安装指南](https://docs.deeptutor.info/get-started/from-source/)；如需让可使用终端的智能体执行并验证配置，请参阅[智能体配置指南](../../docs-for-dev/AGENT_SETUP.md)。
 
-**桌面端源码开发：** macOS GUI 的依赖、`build:runtime`、`npm start`、smoke test、
-`.app` / DMG 打包、隔离测试数据和本地签名流程见
+**桌面端源码开发：** 可直接运行
+[`scripts/start-web-dev.sh`](../../scripts/start-web-dev.sh) 启动 Web 开发环境，
+[`scripts/stop-web-dev.sh`](../../scripts/stop-web-dev.sh) 关闭开发环境前后端进程，
+[`scripts/stop-web-dev.sh --all`](../../scripts/stop-web-dev.sh) 关闭该项目的全部本地开发实例、
+`3000` Next.js 和配置端口后端，
+[`scripts/clean-dev.sh`](../../scripts/clean-dev.sh) 清理这些开发脚本生成的缓存、
+构建树和镜像，
+[`scripts/build-macos-dev-gui.sh`](../../scripts/build-macos-dev-gui.sh) 构建并启动
+macOS 开发 GUI，或使用
+[`scripts/build-macos-release.sh`](../../scripts/build-macos-release.sh) 构建生产 DMG。
+这些脚本会自动安装缺失的项目级 Python、Web 和 Electron 依赖；`uv`、Node/npm
+及 Apple 签名工具仍需预先安装。完整说明见
 [中文桌面开发文档](../../apps/desktop/DEVELOPMENT_CN.md)。
 
 </details>
