@@ -9,8 +9,8 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 
-test('Windows content zoom changes rendered pixels and survives a cold Electron restart', {
-  skip: process.platform !== 'win32' && 'requires a Windows desktop',
+test('Desktop content zoom preserves card order and survives a cold Electron restart', {
+  skip: !['darwin', 'win32'].includes(process.platform) && 'requires macOS or Windows',
   timeout: 120_000,
 }, async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'deeptutor-zoom-'));
@@ -33,8 +33,8 @@ test('Windows content zoom changes rendered pixels and survives a cold Electron 
   assert.deepEqual(JSON.parse(await readFile(path.join(root, 'content-zoom.json'), 'utf8')), { factor: 1.25 });
 });
 
-test('the Windows View menu renders and persists zoom through the desktop app', {
-  skip: process.platform !== 'win32' && 'requires a Windows desktop',
+test('the desktop View menu renders zoom through the desktop app', {
+  skip: !['darwin', 'win32'].includes(process.platform) && 'requires macOS or Windows',
   timeout: 30_000,
 }, async t => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'deeptutor-menu-zoom-'));
@@ -49,5 +49,12 @@ test('the Windows View menu renders and persists zoom through the desktop app', 
   } catch (error) {
     assert.fail(`Native Electron menu failed:\n${error.stdout ?? ''}\n${error.stderr ?? ''}`);
   }
-  assert.deepEqual(JSON.parse(await readFile(path.join(home, 'content-zoom.json'), 'utf8')), { factor: 1.1 });
+  const savedZoom = await readFile(path.join(home, 'content-zoom.json'), 'utf8').catch(() => null);
+  if (process.platform === 'win32') {
+    assert.deepEqual(JSON.parse(savedZoom ?? 'null'), { factor: 1.1 });
+  } else {
+    // macOS keeps its native zoom-level menu behavior and does not use the
+    // Windows content-zoom persistence file.
+    assert.equal(savedZoom, null);
+  }
 });

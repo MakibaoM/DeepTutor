@@ -85,7 +85,7 @@ export function AnswerCard({
     <div
       id={anchor}
       data-answer-question={questionId}
-      className="relative my-3 w-full scroll-mt-24 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)]"
+      className="relative my-3 w-full scroll-mt-24 overflow-hidden break-inside-avoid rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)]"
     >
       <div className="flex items-center gap-2 px-3 pt-2.5 pr-24 text-[12px] font-semibold text-[var(--foreground)]">
         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--secondary)] text-[var(--primary)]">

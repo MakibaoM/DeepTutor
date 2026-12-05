@@ -168,6 +168,23 @@ def test_tool_call_records_the_boundary_it_was_rendered_at() -> None:
     assert event["metadata"]["assistant_content_offset"] == 28
 
 
+def test_mastery_question_card_records_the_boundary_it_was_rendered_at() -> None:
+    event = {
+        "type": "tool_result",
+        "metadata": {
+            "tool_metadata": {
+                "mastery_question": {"question_id": "q-1", "prompt": "Question"}
+            }
+        },
+    }
+
+    _stamp_content_offset(event, "Teaching before the question.")
+
+    assert event["metadata"]["assistant_content_offset"] == len(
+        "Teaching before the question."
+    )
+
+
 def test_plain_progress_event_gets_no_boundary() -> None:
     event = {"type": "progress", "metadata": {"trace_kind": "call_status"}}
 

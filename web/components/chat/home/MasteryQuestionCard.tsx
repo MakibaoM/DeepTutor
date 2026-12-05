@@ -207,7 +207,7 @@ const SingleMasteryQuestionCard = memo(function SingleMasteryQuestionCard({
   };
 
   return (
-    <div className={"my-4 border-l-2 pl-4 transition-colors sm:pl-5 " + rule}>
+    <div className={"my-4 break-inside-avoid border-l-2 pl-4 transition-colors sm:pl-5 " + rule}>
       {meta.length > 0 ? (
         <div className="text-[11px] leading-5 text-[var(--muted-foreground)]">
           {meta.join(" · ")}

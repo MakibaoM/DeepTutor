@@ -177,6 +177,45 @@ test("settling a message keeps its card and stamps where the answer was cut", ()
   });
 });
 
+test("settling a message keeps a mastery card at its streamed position", () => {
+  const card = event("tool_result", "", {
+    call_id: "mastery-1",
+    tool_metadata: {
+      mastery_question: { question_id: "q-1", prompt: "Question one" },
+    },
+  });
+  const settled = settleMessageTrace(
+    [
+      {
+        ...event("content", "Teaching before the question.\n\n", {
+          call_id: "round-1",
+          call_kind: "agent_loop_round",
+        }),
+        seq: 1,
+      },
+      { ...card, seq: 2 },
+      {
+        ...event("content", "Teaching after the question.", {
+          call_id: "round-2",
+          call_kind: "agent_loop_round",
+        }),
+        seq: 3,
+      },
+      { ...event("done", "", { status: "completed" }), seq: 4 },
+    ],
+    "turn-2",
+  );
+
+  const restoredCard = settled.events.find((item) =>
+    (item.metadata as { tool_metadata?: { mastery_question?: unknown } })
+      ?.tool_metadata?.mastery_question,
+  );
+  assert.equal(
+    restoredCard?.metadata?.assistant_content_offset,
+    "Teaching before the question.\n\n".length,
+  );
+});
+
 /* ------------------------------------------------------------------ */
 /*  Deferred compaction                                                */
 /* ------------------------------------------------------------------ */

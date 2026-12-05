@@ -276,9 +276,9 @@ def _stamp_content_offset(
     tool call and card would pile up at one end and the reload would not
     resemble what the reader watched.
 
-    Three kinds of event carry the mark: a resolved ``ask_user`` card, the
-    start of a tool call, and a message the learner sent mid-turn that the
-    turn read. All are rendered between runs of answer text.
+    Four kinds of event carry the mark: a resolved ``ask_user`` card, a posed
+    mastery question, the start of a tool call, and a message the learner sent
+    mid-turn that the turn read. All are rendered between runs of answer text.
 
     ``assistant_content`` may be a callable: building the answer so far is a
     join and a cleanup pass over every segment, and every streamed event comes
@@ -287,8 +287,14 @@ def _stamp_content_offset(
     metadata = payload_event.get("metadata")
     if not isinstance(metadata, dict):
         return
+    tool_metadata = metadata.get("tool_metadata")
+    carries_card = bool(metadata.get("ask_user_resolved")) or any(
+        metadata.get(key)
+        or (isinstance(tool_metadata, dict) and isinstance(tool_metadata.get(key), dict))
+        for key in ("ask_user", "mastery_question")
+    )
     anchors_layout = (
-        bool(metadata.get("ask_user_resolved"))
+        carries_card
         or metadata.get("trace_kind") == "user_input"
         or payload_event.get("type") == StreamEventType.TOOL_CALL.value
     )

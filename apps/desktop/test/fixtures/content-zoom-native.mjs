@@ -14,13 +14,34 @@ app.setPath('userData', path.join(root, `chromium-${phase}`));
 const deadline = setTimeout(() => { console.error('Native zoom test timed out'); app.exit(1); }, 45_000);
 
 async function viewport(contents) {
-  return contents.executeJavaScript('({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })');
+  return contents.executeJavaScript(`(() => {
+    const questions = [...document.querySelectorAll('[data-question-id]')];
+    const cards = [...document.querySelectorAll('[data-answer-question]')];
+    const sequence = [...document.querySelectorAll('[data-question-id],[data-answer-question]')]
+      .map((el) => el.dataset.questionId ? 'q:' + el.dataset.questionId : 'a:' + el.dataset.answerQuestion);
+    const ordered = questions.every((question, index) => {
+      const card = cards[index];
+      return card && question.getBoundingClientRect().top < card.getBoundingClientRect().top;
+    });
+    return {
+      width: innerWidth,
+      height: innerHeight,
+      dpr: devicePixelRatio,
+      cardOrder: sequence,
+      cardsAfterQuestions: ordered,
+    };
+  })()`);
 }
 
 app.whenReady().then(async () => {
   const server = createServer((_req, res) => {
     res.setHeader('Content-Type', 'text/html');
-    res.end('<!doctype html><title>Content zoom regression</title><h1>Learning space</h1><input autofocus>');
+    res.end(`<!doctype html><title>Content zoom regression</title><h1>Learning space</h1>
+      <div data-question-id="q1">Question one</div>
+      <div data-answer-question="q1">Answer card one</div>
+      <div data-question-id="q2">Question two</div>
+      <div data-answer-question="q2">Answer card two</div>
+      <input autofocus>`);
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -69,6 +90,8 @@ app.whenReady().then(async () => {
     assert.equal(window.webContents.getZoomFactor(), 1);
     assert.deepEqual(await viewport(window.webContents), shell, `${label}: private shell changed`);
     assert.deepEqual(window.getBounds(), bounds, `${label}: native window changed`);
+    assert.deepEqual(actual.cardOrder, ['q:q1', 'a:q1', 'q:q2', 'a:q2'], `${label}: card order changed`);
+    assert.equal(actual.cardsAfterQuestions, true, `${label}: cards moved before their questions`);
     measurements.push(measured);
   }
 

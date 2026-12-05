@@ -12,6 +12,12 @@ class Contents extends EventEmitter {
   setZoomMode() {}
 }
 
+class RoundedContents extends Contents {
+  getZoomFactor() {
+    return this.factor === 1.1 ? 1.095445 : this.factor;
+  }
+}
+
 test('a content zoom step survives reload and a new controller without altering the shell', () => {
   let saved;
   const controller = createContentZoom(undefined, factor => { saved = factor; });
@@ -32,6 +38,19 @@ test('a content zoom step survives reload and a new controller without altering 
   restarted.reset();
   assert.equal(next.factor, 1);
   assert.equal(saved, 1);
+});
+
+test('steps through normalized stops even when Electron reports a rounded factor', () => {
+  const controller = createContentZoom(undefined, () => {});
+  const page = new RoundedContents();
+  controller.attach(page);
+  page.emit('did-finish-load');
+  controller.step(1);
+  assert.equal(page.factor, 1.1);
+  controller.step(1);
+  assert.equal(page.factor, 1.25);
+  controller.step(-1);
+  assert.equal(page.factor, 1.1);
 });
 
 test('ignores unready or destroyed content, and clamps user input to supported stops', () => {

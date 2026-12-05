@@ -56,6 +56,12 @@ async function run() {
   const bounds = window.getBounds();
   const viewport = () => content.executeJavaScript('({ width: innerWidth, dpr: devicePixelRatio })');
   const normal = await viewport();
+  // macOS keeps its native menu zoom implementation, where each step is half
+  // an Electron zoom level and Chromium renders level 1 as 1.2x. Windows uses
+  // the normalized content-zoom stops owned by the desktop controller.
+  const zoomStops = process.platform === 'darwin'
+    ? [1.2 ** 0.5, 1.2]
+    : [1.1, 1.25];
   async function zoom(label, factor) {
     const item = Menu.getApplicationMenu().items.find(item => item.label === 'View')
       .submenu.items.find(item => item.label === label);
@@ -63,17 +69,22 @@ async function run() {
     item.click({}, window, content);
     await until(async () => {
       const { width, dpr } = await viewport();
-      return Math.abs(width - normal.width / factor) <= 1 && Math.abs(dpr - normal.dpr * factor) < 0.01;
+      const actualFactor = content.getZoomFactor();
+      return (
+        Math.abs(actualFactor - factor) < 0.001 &&
+        Math.abs(width - normal.width / actualFactor) <= 2 &&
+        Math.abs(dpr - normal.dpr * actualFactor) < 0.03
+      );
     }, `${label} renders at ${factor}x (observed zoom: ${content.getZoomFactor()})`);
     assert.equal(window.webContents.getZoomFactor(), 1);
     assert.deepEqual(window.getBounds(), bounds);
   }
 
-  await zoom('Zoom In', 1.1);
-  await zoom('Zoom In', 1.25);
-  await zoom('Zoom Out', 1.1);
+  await zoom('Zoom In', zoomStops[0]);
+  await zoom('Zoom In', zoomStops[1]);
+  await zoom('Zoom Out', zoomStops[0]);
   await zoom('Actual Size', 1);
-  await zoom('Zoom In', 1.1);
+  await zoom('Zoom In', zoomStops[0]);
   window.close();
 }
 

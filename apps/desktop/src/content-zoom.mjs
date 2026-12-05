@@ -19,7 +19,9 @@ export function createContentZoom(saved, persist) {
   }
   function step(direction) {
     if (!ready()) return;
-    apply(stops[Math.max(0, Math.min(stops.length - 1, nearest(current.getZoomFactor()) + direction))]);
+    // Electron can report a slightly rounded factor after applying a stop.
+    // Step from the stop we own so consecutive commands never skip one.
+    apply(stops[Math.max(0, Math.min(stops.length - 1, nearest(factor) + direction))]);
   }
   return {
     get factor() { return factor; }, step, reset: () => apply(1),

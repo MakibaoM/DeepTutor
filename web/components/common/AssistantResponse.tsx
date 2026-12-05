@@ -184,7 +184,7 @@ function AssistantResponseImpl({
             {parts.map((part, partIndex) =>
               part.type === "answer" ? (
                 <AnswerCard
-                  key={`answer-${index}-${partIndex}-${part.id}`}
+                  key={`answer-${part.id}`}
                   messageId={messageId}
                   questionId={part.id}
                   question={precedingQuestion(parts, partIndex)}

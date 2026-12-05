@@ -184,11 +184,7 @@ export function settleMessageTrace(
       answerLength += event.content.length;
       return event;
     }
-    if (
-      event.type === "progress" &&
-      meta.ask_user_resolved &&
-      meta.assistant_content_offset === undefined
-    ) {
+    if (carriesCard(event) && meta.assistant_content_offset === undefined) {
       return {
         ...event,
         metadata: { ...meta, assistant_content_offset: answerLength },
