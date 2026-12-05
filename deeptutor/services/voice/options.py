@@ -25,6 +25,9 @@ VOLC_LANGUAGES = choices(
     "zh-CN en-US ja-JP id-ID es-MX pt-BR de-DE fr-FR ko-KR fil-PH ms-MY th-TH ar-SA it-IT bn-BD el-GR nl-NL ru-RU tr-TR vi-VN pl-PL ro-RO ne-NP uk-UA yue-CN".split()
 )
 OPENAI_FORMATS = ["mp3", "wav", "opus", "aac", "flac", "pcm"]
+MIMO_TTS_VOICES = choices(
+    ["mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean"]
+)
 
 
 def preset(model: str, *, languages=None, formats=None, **kwargs) -> dict:
@@ -255,17 +258,22 @@ def voice_options(provider: str, service: str) -> dict:
             "volcengine_speech": ["bigmodel"],
             "mistral": ["voxtral-mini-latest", "voxtral-small-latest"],
             "xai": ["grok-voice-transcribe-2.0"],
+            "xiaomi_mimo": ["mimo-v2.5-asr"],
         }.get(provider, [])
         languages = VOLC_LANGUAGES if provider == "volcengine_speech" else ISO_LANGUAGES
         if provider == "siliconflow":
             languages = choices(["zh", "en", "ja", "ko", "yue"])
         if provider == "dashscope":
             languages = choices(["zh", "en"])
+        if provider == "xiaomi_mimo":
+            languages = choices(["auto", "zh", "en"])
         models = [preset(m, languages=languages) for m in ids]
         fallback = preset("", languages=languages)
         docs = (
             "https://www.volcengine.com/docs/6561/2608628"
             if provider == "volcengine_speech"
+            else "https://mimo.mi.com/docs/en-US/quick-start/usage-guide/audio/Speech-Recognition"
+            if provider == "xiaomi_mimo"
             else ""
         )
     return {"models": models, "fallback": fallback, "docs_url": docs}

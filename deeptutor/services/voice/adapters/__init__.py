@@ -14,6 +14,7 @@ from deeptutor.services.voice.adapters.dashscope import (
 )
 from deeptutor.services.voice.adapters.edge import EdgeTTSAdapter
 from deeptutor.services.voice.adapters.gemini import GeminiTTSAdapter
+from deeptutor.services.voice.adapters.mimo_asr import MiMoSTTAdapter
 from deeptutor.services.voice.adapters.mimo import MiMoTTSAdapter
 from deeptutor.services.voice.adapters.minimax import MiniMaxTTSAdapter
 from deeptutor.services.voice.adapters.mistral import MistralSTTAdapter, MistralTTSAdapter
@@ -40,6 +41,7 @@ TTS_ADAPTERS: dict[str, BaseTTSAdapter] = {
 }
 
 STT_ADAPTERS: dict[str, BaseSTTAdapter] = {
+    "mimo_asr": MiMoSTTAdapter(),
     "volcengine": VolcengineSTTAdapter(),
     "openai_compat": OpenAICompatSTTAdapter(),
     "dashscope": DashScopeSTTAdapter(),

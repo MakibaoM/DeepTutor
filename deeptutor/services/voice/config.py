@@ -19,6 +19,7 @@ AUTH_TOKEN = "token"  # Authorization: Token <key>  (reserved for Deepgram-style
 # STT request encodings.
 STT_MULTIPART = "multipart"  # OpenAI/Groq/SiliconFlow/Azure: file upload + form fields
 STT_BASE64_JSON = "base64_json"  # OpenRouter: {model, input_audio:{data,format}}
+STT_CHAT_AUDIO = "chat_audio"  # MiMo: chat messages containing input_audio
 
 # OpenAI caps speech input at 4096 chars; keep a safe generic ceiling.
 DEFAULT_MAX_INPUT_CHARS = 4096
@@ -96,6 +97,7 @@ __all__ = [
     "AUTH_TOKEN",
     "STT_MULTIPART",
     "STT_BASE64_JSON",
+    "STT_CHAT_AUDIO",
     "DEFAULT_MAX_INPUT_CHARS",
     "TTSConfig",
     "STTConfig",

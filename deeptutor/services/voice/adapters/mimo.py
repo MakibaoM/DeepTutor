@@ -5,22 +5,60 @@ Protocol: https://mimo.mi.com/docs/zh-CN/quick-start/usage-guide/audio/speech-sy
 
 from __future__ import annotations
 
-import base64
-import binascii
+from collections.abc import AsyncGenerator
 
-import httpx
-
-from deeptutor.services.voice.adapters.openai_compat import _join_api_path, _raise_for_provider
-from deeptutor.services.voice.base import BaseTTSAdapter, VoiceProviderError, build_auth_headers
+from deeptutor.services.voice.adapters.mimo_chat_audio import (
+    MiMoChatAudioTransport,
+    decode_audio_data,
+)
+from deeptutor.services.voice.base import BaseTTSAdapter, VoiceProviderError
 from deeptutor.services.voice.config import TTSConfig
+
+MIMO_TTS_MODEL = "mimo-v2.5-tts"
+DEFAULT_MIMO_VOICE = "mimo_default"
 
 
 class MiMoTTSAdapter(BaseTTSAdapter):
     """Synthesize MiMo preset voices using non-streaming chat audio output."""
 
+    def __init__(self, transport: MiMoChatAudioTransport | None = None) -> None:
+        self.transport = transport or MiMoChatAudioTransport()
+
     async def synthesize(self, text: str, config: TTSConfig) -> tuple[bytes, str]:
         """Return decoded WAV or 24 kHz mono PCM16 audio."""
-        if config.model != "mimo-v2.5-tts":
+        audio_format = self._audio_format(config)
+        payload = self._payload(text, config, audio_format=audio_format, stream=False)
+        response = await self.transport.post(config, payload, action="MiMo TTS synthesis")
+        try:
+            encoded = response["choices"][0]["message"]["audio"]["data"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise VoiceProviderError("MiMo TTS returned malformed audio data.") from exc
+        audio = decode_audio_data(encoded)
+        content_type = "audio/wav" if audio_format == "wav" else "audio/pcm;rate=24000;channels=1"
+        return audio, content_type
+
+    def stream_pcm(self, text: str, config: TTSConfig) -> AsyncGenerator[bytes, None] | None:
+        if config.model != MIMO_TTS_MODEL or self._audio_format(config) != "pcm16":
+            return None
+        return self._stream_pcm(text, config)
+
+    async def _stream_pcm(self, text: str, config: TTSConfig) -> AsyncGenerator[bytes, None]:
+        payload = self._payload(text, config, audio_format="pcm16", stream=True)
+        async for chunk in self.transport.stream(
+            config, payload, action="MiMo TTS streaming synthesis"
+        ):
+            choices = chunk.get("choices")
+            if not isinstance(choices, list) or not choices:
+                continue
+            delta = (choices[0] or {}).get("delta") or {}
+            audio = delta.get("audio") if isinstance(delta, dict) else None
+            if not isinstance(audio, dict):
+                continue
+            yield decode_audio_data(audio.get("data"))
+
+    @staticmethod
+    def _audio_format(config: TTSConfig) -> str:
+        if config.model != MIMO_TTS_MODEL:
             raise VoiceProviderError("The MiMo preset speech adapter requires mimo-v2.5-tts.")
         audio_format = (config.response_format or "wav").strip().lower()
         if audio_format == "pcm":
@@ -29,39 +67,26 @@ class MiMoTTSAdapter(BaseTTSAdapter):
             raise VoiceProviderError("MiMo TTS supports WAV or PCM16 in this adapter.")
         if config.speed is not None:
             raise VoiceProviderError("Use MiMo voice instructions to control speech speed.")
+        return audio_format
+
+    @staticmethod
+    def _payload(
+        text: str,
+        config: TTSConfig,
+        *,
+        audio_format: str,
+        stream: bool,
+    ) -> dict[str, object]:
         messages = []
         if config.instructions:
             messages.append({"role": "user", "content": config.instructions})
         messages.append({"role": "assistant", "content": text})
-        payload = {
-            "model": config.model,
+        return {
+            "model": MIMO_TTS_MODEL,
             "messages": messages,
-            "audio": {"format": audio_format, "voice": config.voice},
-            "stream": False,
+            "audio": {
+                "format": audio_format,
+                "voice": config.voice or DEFAULT_MIMO_VOICE,
+            },
+            "stream": stream,
         }
-        headers = {
-            "Content-Type": "application/json",
-            **build_auth_headers(config.auth_style, config.api_key),
-            **config.extra_headers,
-        }
-        try:
-            async with httpx.AsyncClient(timeout=config.request_timeout) as client:
-                response = await client.post(
-                    _join_api_path(config.base_url, "chat/completions"),
-                    headers=headers,
-                    json=payload,
-                )
-        except httpx.HTTPError as exc:
-            raise VoiceProviderError("MiMo TTS connection failed or timed out.") from exc
-        _raise_for_provider(response, "MiMo TTS synthesis")
-        try:
-            encoded = response.json()["choices"][0]["message"]["audio"]["data"]
-            if not isinstance(encoded, str):
-                raise TypeError("Expected base64 audio data.")
-            audio = base64.b64decode(encoded, validate=True)
-        except (ValueError, KeyError, IndexError, TypeError, binascii.Error) as exc:
-            raise VoiceProviderError("MiMo TTS returned malformed base64 audio.") from exc
-        if not audio:
-            raise VoiceProviderError("MiMo TTS returned empty audio.")
-        content_type = "audio/wav" if audio_format == "wav" else "audio/pcm;rate=24000;channels=1"
-        return audio, content_type

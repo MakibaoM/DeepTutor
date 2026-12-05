@@ -774,6 +774,19 @@ def test_media_and_voice_provider_choices_include_dashscope() -> None:
     assert dashscope["videogen"]["default_model"] == "wanx2.1-t2v-turbo"
 
 
+def test_voice_provider_choices_include_xiaomi_mimo() -> None:
+    choices = settings_router._provider_choices()
+
+    tts = {item["value"]: item for item in choices["tts"]}["xiaomi_mimo"]
+    stt = {item["value"]: item for item in choices["stt"]}["xiaomi_mimo"]
+    assert tts["label"] == "Xiaomi MiMo"
+    assert stt["label"] == "Xiaomi MiMo"
+    assert tts["base_url"] == "https://api.xiaomimimo.com/v1"
+    assert stt["base_url"] == "https://api.xiaomimimo.com/v1"
+    assert tts["default_model"] == "mimo-v2.5-tts"
+    assert stt["default_model"] == "mimo-v2.5-asr"
+
+
 def test_llm_provider_choices_include_atlascloud() -> None:
     llm = {item["value"]: item for item in settings_router._provider_choices()["llm"]}
 

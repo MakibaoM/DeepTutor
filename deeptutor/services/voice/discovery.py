@@ -1,8 +1,10 @@
-"""Live voice discovery. No bundled voice IDs, guessed endpoints or static fallback.
+"""Live voice discovery, plus documented public presets where no API exists.
 
 MiniMax: https://platform.minimax.io/docs/api-reference/voice-management-get
 DashScope: https://help.aliyun.com/en/model-studio/voice-clone-design-http-api
-Only the selected connection is contacted; credentials never leave its host.
+Only the selected connection is contacted; account credentials never leave its
+host. Public MiMo preset IDs are returned without an account lookup because
+Xiaomi does not expose a voice-list endpoint for ``mimo-v2.5-tts``.
 """
 
 from __future__ import annotations
@@ -75,6 +77,14 @@ async def discover_voices(catalog: dict, profile_id: str, model_id: str) -> dict
                 "Could not fetch voices. Check the connection and try again."
             ) from exc
         return {"status": "ready", "scope": "public", "voices": edge_voices}
+    if provider == "xiaomi_mimo" and config.model == "mimo-v2.5-tts":
+        from .options import MIMO_TTS_VOICES
+
+        return {
+            "status": "ready",
+            "scope": "public",
+            "voices": [dict(voice) for voice in MIMO_TTS_VOICES],
+        }
     # A vendor's speech API key is not permission to call its separately signed
     # control plane. Never fabricate a generic /voices API for compatible hosts.
     if provider not in {"minimax", "dashscope"}:

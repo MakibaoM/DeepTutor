@@ -34,6 +34,7 @@ from deeptutor.services.voice.config import (
     AUTH_API_KEY_HEADER,
     AUTH_BEARER,
     STT_BASE64_JSON,
+    STT_CHAT_AUDIO,
     STT_MULTIPART,
     STTConfig,
     TTSConfig,
@@ -497,6 +498,13 @@ TTS_PROVIDERS: dict[str, VoiceProviderSpec] = {
 }
 
 STT_PROVIDERS: dict[str, VoiceProviderSpec] = {
+    "xiaomi_mimo": VoiceProviderSpec(
+        label="Xiaomi MiMo",
+        default_api_base="https://api.xiaomimimo.com/v1",
+        adapter="mimo_asr",
+        default_model="mimo-v2.5-asr",
+        request_style=STT_CHAT_AUDIO,
+    ),
     "volcengine_speech": VoiceProviderSpec(
         label="Volcengine Speech (Doubao)",
         default_api_base="https://openspeech.bytedance.com/api/v3",
@@ -1380,6 +1388,11 @@ def resolve_tts_runtime_config(
         raise ValueError("No active TTS model is configured. Set it in Settings > Voice.")
 
     provider = _canonical_voice_provider(_as_str((profile or {}).get("binding")), TTS_PROVIDERS)
+    if resolved_model == "mimo-v2.5-tts":
+        # Older catalogs created before Xiaomi had its own STT/TTS choices may
+        # bind these unmistakable MiMo models to `custom`. Their wire protocol
+        # is chat-audio, not `/audio/speech`.
+        provider = "xiaomi_mimo"
     spec = TTS_PROVIDERS[provider]
     api_base = _as_str((profile or {}).get("base_url")) or spec.default_api_base
     api_key = _as_str((profile or {}).get("api_key"))
@@ -1436,6 +1449,10 @@ def resolve_stt_runtime_config(
         raise ValueError("No active STT model is configured. Set it in Settings > Voice.")
 
     provider = _canonical_voice_provider(_as_str((profile or {}).get("binding")), STT_PROVIDERS)
+    if resolved_model == "mimo-v2.5-asr":
+        # Preserve legacy `custom` profiles while routing them to MiMo's
+        # chat-audio protocol instead of the generic `/audio/transcriptions`.
+        provider = "xiaomi_mimo"
     spec = STT_PROVIDERS[provider]
     api_base = _as_str((profile or {}).get("base_url")) or spec.default_api_base
     api_key = _as_str((profile or {}).get("api_key"))
