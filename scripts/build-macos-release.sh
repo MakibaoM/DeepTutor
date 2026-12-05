@@ -8,18 +8,21 @@ SKIP_TESTS=0
 NOTARIZE=0
 INSTALL_DEPS=1
 CREATE_ARCHIVE=1
+LOCAL=0
+SNAPSHOT_ROOT=""
 
 usage() {
   cat <<'EOF'
 Usage: scripts/build-macos-release.sh [options]
 
 Build, smoke-test, package and validate a macOS production DMG from committed
-source. The runtime signing key is required; --new-key is intentionally not
-used here.
+source. Production mode requires the release runtime key and Developer ID.
 
 Options:
   --target ID        macos-arm64 (default) or macos-x64
   --output-dir PATH  Offline bundle output root (default: apps/desktop/dist)
+  --local           Build from the current worktree with a throwaway core key
+                    and optional ad-hoc app signing
   --skip-tests       Skip the desktop Electron test suite
   --notarize         Submit and staple the DMG after packaging
   --no-archive       Keep the bundle directory but skip the offline ZIP
@@ -29,6 +32,10 @@ Options:
 Required signing inputs:
   .local/signing-private.pem or OPEN_DEEPTUTOR_SIGNING_KEY
   APPLE_SIGNING_IDENTITY for Developer ID app signing
+
+--local does not require those signing inputs. It creates a throwaway core
+identity in a temporary source snapshot and uses ad-hoc app signing unless
+APPLE_SIGNING_IDENTITY is already configured.
 
 Notarization additionally requires APPLE_ID, APPLE_TEAM_ID and
 APPLE_APP_PASSWORD.
@@ -51,6 +58,10 @@ while (($# > 0)); do
       (($# >= 2)) || die "--output-dir requires a path"
       OUTPUT_DIR="$2"
       shift 2
+      ;;
+    --local)
+      LOCAL=1
+      shift
       ;;
     --skip-tests)
       SKIP_TESTS=1
@@ -78,6 +89,13 @@ while (($# > 0)); do
   esac
 done
 
+cleanup() {
+  if [[ -n "$SNAPSHOT_ROOT" ]]; then
+    rm -rf "$SNAPSHOT_ROOT"
+  fi
+}
+trap cleanup EXIT INT TERM
+
 [[ "$(uname -s)" == "Darwin" ]] || die "macOS is required"
 [[ "$TARGET" == "macos-arm64" || "$TARGET" == "macos-x64" ]] || die "unsupported target: $TARGET"
 command -v git >/dev/null || die "git is required"
@@ -85,17 +103,21 @@ command -v python3 >/dev/null || die "python3 is required"
 command -v hdiutil >/dev/null || die "hdiutil is required"
 command -v ditto >/dev/null || die "ditto is required"
 git -C "$ROOT" rev-parse --show-toplevel >/dev/null || die "run this from a Git checkout"
-[[ -z "$(git -C "$ROOT" status --porcelain)" ]] || die "the production build requires a clean committed worktree"
 case "$OUTPUT_DIR" in
   /*) ;;
   *) OUTPUT_DIR="$ROOT/$OUTPUT_DIR" ;;
 esac
 
-DESKTOP="$ROOT/apps/desktop"
-[[ -f "$DESKTOP/.local/signing-private.pem" || -n "${OPEN_DEEPTUTOR_SIGNING_KEY:-}" ]] \
-  || die "missing runtime signing key; restore .local/signing-private.pem or set OPEN_DEEPTUTOR_SIGNING_KEY"
-[[ -n "${APPLE_SIGNING_IDENTITY:-}" ]] \
-  || die "missing APPLE_SIGNING_IDENTITY; production apps must be Developer ID signed"
+if ((LOCAL == 0)); then
+  [[ -z "$(git -C "$ROOT" status --porcelain)" ]] \
+    || die "the production build requires a clean committed worktree"
+  [[ -f "$ROOT/apps/desktop/.local/signing-private.pem" || -n "${OPEN_DEEPTUTOR_SIGNING_KEY:-}" ]] \
+    || die "missing runtime signing key; restore .local/signing-private.pem or set OPEN_DEEPTUTOR_SIGNING_KEY"
+  [[ -n "${APPLE_SIGNING_IDENTITY:-}" ]] \
+    || die "missing APPLE_SIGNING_IDENTITY; production apps must be Developer ID signed"
+elif ((NOTARIZE)); then
+  die "--notarize is unavailable in --local mode; use production signing"
+fi
 
 VERSION="$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' "$ROOT/deeptutor/__version__.py")"
 [[ -n "$VERSION" ]] || die "could not read the DeepTutor version"
@@ -110,15 +132,48 @@ case "$TARGET" in
     ;;
 esac
 
-cd "$DESKTOP"
-if ((INSTALL_DEPS)); then
-  npm ci
-elif [[ ! -d "$DESKTOP/node_modules/electron" ]]; then
+BUILD_ROOT="$ROOT"
+if ((LOCAL)); then
+  SNAPSHOT_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/deeptutor-macos-release.XXXXXX")"
+  SOURCE="$SNAPSHOT_ROOT/source"
+  mkdir -p "$SOURCE"
+  printf 'Creating local release source snapshot: %s\n' "$SOURCE"
+  git -C "$ROOT" archive --format=tar HEAD | tar -xf - -C "$SOURCE"
+  if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+    git -C "$ROOT" diff --binary HEAD > "$SNAPSHOT_ROOT/worktree.patch"
+    if [[ -s "$SNAPSHOT_ROOT/worktree.patch" ]]; then
+      git -C "$SOURCE" apply "$SNAPSHOT_ROOT/worktree.patch"
+    fi
+    while IFS= read -r -d '' file; do
+      mkdir -p "$SOURCE/$(dirname "$file")"
+      cp "$ROOT/$file" "$SOURCE/$file"
+    done < <(git -C "$ROOT" ls-files --others --exclude-standard -z)
+  fi
+  git -C "$SOURCE" init -q
+  git -C "$SOURCE" add -A
+  git -C "$SOURCE" \
+    -c user.name="DeepTutor Local Build" \
+    -c user.email="local-build@invalid" \
+    commit -qm "Local macOS offline package"
+  ln -s "$ROOT/apps/desktop/node_modules" "$SOURCE/apps/desktop/node_modules"
+  BUILD_ROOT="$SOURCE"
+fi
+DESKTOP="$BUILD_ROOT/apps/desktop"
+
+if ((INSTALL_DEPS)) && [[ ! -d "$ROOT/apps/desktop/node_modules/electron" ]]; then
+  (cd "$ROOT/apps/desktop" && npm ci)
+elif [[ ! -d "$ROOT/apps/desktop/node_modules/electron" ]]; then
   die "desktop dependencies are missing; run `npm ci` in apps/desktop"
 fi
 
-printf 'Building production macOS runtime (%s)...\n' "$TARGET"
-node scripts/build-runtime.mjs --target "$TARGET"
+cd "$DESKTOP"
+if ((LOCAL)); then
+  printf 'Building local offline macOS runtime (%s) with a throwaway key...\n' "$TARGET"
+  node scripts/build-runtime.mjs --target "$TARGET" --new-key
+else
+  printf 'Building production macOS runtime (%s)...\n' "$TARGET"
+  node scripts/build-runtime.mjs --target "$TARGET"
+fi
 TARGET_NODE_BIN="$DESKTOP/.local/$TARGET/node/bin/node"
 [[ -x "$TARGET_NODE_BIN" ]] || die "target Node.js was not created: $TARGET_NODE_BIN"
 PATH="$(dirname "$TARGET_NODE_BIN"):$PATH"
@@ -134,6 +189,7 @@ fi
 node scripts/smoke.mjs --target "$TARGET"
 
 # notarize.mjs accepts exactly one DMG in apps/desktop/out.
+mkdir -p "$DESKTOP/out"
 find "$DESKTOP/out" -maxdepth 1 -type f -name '*.dmg' -delete
 node scripts/package.mjs --target "$TARGET"
 
@@ -165,7 +221,21 @@ with open(sys.argv[1], encoding="utf-8") as handle:
     print(json.load(handle)["runtimeId"])
 PY
 )"
-DIST_NAME="$ARTIFACT-v$VERSION"
+RUNTIME_COMMIT="$(python3 - "$DESKTOP/.local/$TARGET/seed/runtime.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    print(json.load(handle)["commit"])
+PY
+)"
+if ((LOCAL)); then
+  DIST_NAME="$ARTIFACT-v$VERSION-local"
+  SIGNING_MODE="local-throwaway-core"
+else
+  DIST_NAME="$ARTIFACT-v$VERSION"
+  SIGNING_MODE="production"
+fi
 DIST_DIR="$OUTPUT_DIR/$DIST_NAME"
 ARCHIVE="$OUTPUT_DIR/$DIST_NAME-offline.zip"
 mkdir -p "$OUTPUT_DIR"
@@ -191,13 +261,15 @@ python3 - \
   "$VERSION" \
   "$TARGET" \
   "$RUNTIME_ID" \
+  "$RUNTIME_COMMIT" \
+  "$SIGNING_MODE" \
   "$ROOT" <<'PY'
 import datetime
 import json
 import subprocess
 import sys
 
-output, version, target, runtime_id, root = sys.argv[1:]
+output, version, target, runtime_id, runtime_commit, signing_mode, root = sys.argv[1:]
 commit = subprocess.check_output(
     ["git", "-C", root, "rev-parse", "HEAD"],
     text=True,
@@ -207,7 +279,13 @@ payload = {
     "version": version,
     "target": target,
     "runtimeId": runtime_id,
-    "commit": commit,
+    "runtimeCommit": runtime_commit,
+    "sourceCommit": commit,
+    "sourceDirty": bool(subprocess.check_output(
+        ["git", "-C", root, "status", "--porcelain"],
+        text=True,
+    ).strip()),
+    "signingMode": signing_mode,
     "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "offline": True,
 }

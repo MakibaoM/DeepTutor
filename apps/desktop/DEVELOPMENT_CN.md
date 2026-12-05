@@ -41,6 +41,9 @@ npm ci
 
 # 从干净提交构建可离线分发的 macOS DMG/ZIP
 ./scripts/build-macos-release.sh --target macos-arm64
+
+# 本地开发，无正式签名密钥，构建本地可分发包
+./scripts/build-macos-release.sh --local
 ```
 
 各脚本的行为：
@@ -63,6 +66,8 @@ npm ci
 
 生产脚本可以追加 `--notarize`，提交 Apple 公证并安装公证票据；用
 `--output-dir PATH` 指定离线包输出目录，用 `--no-archive` 只生成目录、不生成 ZIP。
+没有正式签名密钥时，可使用 `--local` 从当前工作区生成一次性核心签名的本地离线包；
+它不会修改主工作区的正式公钥，也不要求 Developer ID，但不用于正式更新分发。
 开发 GUI 脚本可以用
 `--skip-tests` 跳过桌面 Electron 测试，用 `--keep-snapshot` 保留临时源码快照，
 用 `--keep-home` 保留默认创建的临时桌面 home。未指定 `--home` 时，退出后会自动
@@ -141,6 +146,9 @@ apps/desktop/dist/Open-DeepTutor-MacOS-Apple-Silicon-v<version>/
 apps/desktop/dist/Open-DeepTutor-MacOS-Apple-Silicon-v<version>-offline.zip
 apps/desktop/dist/Open-DeepTutor-MacOS-Apple-Silicon-v<version>-offline.zip.sha256
 ```
+
+使用 `--local` 时，目录和 ZIP 名称会带 `-local` 后缀，并在 `BUILD_INFO.json`
+中标记 `signingMode: local-throwaway-core`。
 
 离线目录包含 DMG、`INSTALL.txt`、`BUILD_INFO.json`、`SHA256SUMS`、许可证和第三方声明。
 生成后由你自行决定是否上传 GitHub、网关或其他分发渠道。
